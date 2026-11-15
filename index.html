@@ -667,7 +667,7 @@ function touchLayout(){const R=VW;
  return[{k:'Enter',x:R-110,y:600,r:78,s:'OK'},{k:'Escape',x:R-270,y:640,r:52,s:'BACK'}]}
 function touchScan(e){if(e.cancelable)e.preventDefault();audioInit();
  if(!touchUI){touchUI=true;try{const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}catch(x){}}
- if(e.touches.length){ptr.x=e.touches[0].clientX/innerWidth*VW;ptr.y=e.touches[0].clientY/innerHeight*720;ptr.t=time}
+ ptr.d=e.touches.length>0;if(e.touches.length){ptr.x=e.touches[0].clientX/innerWidth*VW;ptr.y=e.touches[0].clientY/innerHeight*720;ptr.t=time}
  const B=touchLayout(),now={};for(const t of e.touches){const x=t.clientX/innerWidth*VW,y=t.clientY/innerHeight*720;let best=null,bd=1e9;for(const b of B){const d=Math.hypot(x-b.x,y-b.y)-b.r;if(d<18&&d<bd){bd=d;best=b}}if(best)now[best.k]=best}
  for(const k in tHeld)if(!now[k]){if(tHeld[k].h)keys[k]=0;delete tHeld[k]}
  for(const k in now)if(!tHeld[k]){tHeld[k]=now[k];if(now[k].h)keys[k]=1;else kq.push(k)}
@@ -699,7 +699,7 @@ function poll(dt){for(const k of['l','r','u','d','ok','back','pause','item','res
   if(k==='Enter'||k==='Space'||k==='NumpadEnter')ev.ok=1;if(k==='Escape'||k==='Backspace')ev.back=1;if(k==='Escape'||k==='KeyP')ev.pause=1;
   if(k==='ShiftLeft'||k==='ShiftRight'||k==='KeyE'||k==='KeyX')ev.item=1;if(k==='KeyR')ev.reset=1;if(k==='KeyQ'||k==='ControlLeft'||k==='ControlRight')ev.jump=1;if(k==='KeyC'||k==='Period')ev.su=1;if(k==='KeyZ'||k==='Comma')ev.sd=1;if(k==='KeyM'){mute=!mute;if(mute)vcStop()}}
  kq.length=0;
- const kt=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);kst+=(kt-kst)*Math.min(1,dt*(kt?6:12));
+ const kt=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);kst+=(kt-kst)*Math.min(1,dt*(kt?6:12));if(!kt&&Math.abs(kst)<.01)kst=0;
  let st=kst,th=keys.ArrowUp||keys.KeyW?1:0,br=keys.ArrowDown||keys.KeyS?1:0,dr=keys.Space?1:0;
  padList=[];try{for(const p of navigator.getGamepads())if(p&&p.connected)padList.push(p)}catch(e){}
  needBind=false;
@@ -983,7 +983,7 @@ function toResults(){const T=trk;for(const c of cars){if(c.dnf){c.ft=1e6-c.prog;
 // ---- the stewards' homework: if you were handed a penalty, you do one of your chores as a little game before you get to see the results
 // eight kinds: 0 scrub it clean, 1 hammer the button, 2 catch what falls, 3 stop the marker in the green, 4 sit perfectly still,
 // 5 steer through the cones, 6 repeat the marshal's flags, 7 keep a wobbly load balanced. The words of the punishment pick the game and how it is dressed
-let MG=null,mgDone=0;const ptr={x:640,y:360,t:-9};
+let MG=null,mgDone=0;const ptr={x:640,y:360,t:-9,d:false};
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){ptr.x=e.clientX/innerWidth*VW;ptr.y=e.clientY/innerHeight*720;ptr.t=time}});
 const MGK=[[/LEARN|RULEBOOK|SING|COUNT/,6],[/BUS|TROLLEY|SLOW CAR|WALK|BINS|ALL THE WAY HOME|BABYSIT/,5],[/CARRY|UMBRELLA|CUSHION|HUG|FOLD/,7],
  [/WASH|POLISH|VACUUM|REPAINT|REPAVE|IRON|MOW|BRUSH|BATH|TIDY|UNTANGLE/,0],[/BLOW UP|PUSH|STAR JUMPS|KNIT/,1],[/COFFEE|VEGETABLES|PIZZA|FEED|COOKIE|COOK|JUICE|WHEEL NUT/,2],[/SORRY|WRITE|POEM|APOLOGISE|COMPLIMENT/,3]];
@@ -1003,8 +1003,10 @@ function choreUpd(dt){const M=MG;if(!M){state='results';return}if(M.flash>0)M.fl
  M.t+=dt;if(ev.back){MG=null;state='results';return}
  // the sponge, basket or car follows a mouse or a finger, or moves with the arrows or the stick
  let ay=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);for(const p of padList){const v=p.mapping==='standard'?p.axes[1]||0:0;if(Math.abs(v)>.25)ay=v;if(p.buttons[12]&&p.buttons[12].pressed)ay=-1;if(p.buttons[13]&&p.buttons[13].pressed)ay=1}
- const live=time-ptr.t<.25,act=live||PIN.st||ay||ev.ok||ev.l||ev.r||ev.u||ev.d||PIN.th||PIN.br||PIN.dr;
- M.px=M.x;M.py=M.y;if(live){M.x=ptr.x;M.y=ptr.y}else{M.x=clamp(M.x+PIN.st*640*dt,40,VW-40);M.y=clamp(M.y+ay*520*dt,220,650)}
+ // a finger resting on the glass sends no new events, so "down" counts as live; tiny stick or steering leftovers do not count as moving
+ const live=ptr.d||time-ptr.t<.25,act=live||Math.abs(PIN.st)>.25||ay||ev.ok||ev.l||ev.r||ev.u||ev.d||PIN.th>.25||PIN.br>.25||PIN.dr;
+ M.px=M.x;M.py=M.y;if(live&&M.k===5)M.x+=clamp(ptr.x-M.x,-1100*dt,1100*dt); // the car drives over to the finger; it does not teleport
+ else if(live){M.x=ptr.x;M.y=ptr.y}else{M.x=clamp(M.x+PIN.st*640*dt,40,VW-40);M.y=clamp(M.y+ay*520*dt,220,650)}
  if(M.k===5)M.x=clamp(M.x,X-170,X+170);
  const mv=Math.min(40,Math.hypot(M.x-M.px,M.y-M.py));
  if(M.k===0){let left=0;for(const s of M.it){if(s.h>0&&Math.hypot(s.x-M.x,s.y-M.y)<66){s.h-=mv/240;if(mv>2&&Math.random()<.35)mgFx(M,M.x+(Math.random()-.5)*70,M.y+(Math.random()-.5)*44,1,M.v===2?'#e10600':M.v===3?'#3fae4e':'rgba(255,255,255,.85)',50,40);
@@ -1026,7 +1028,7 @@ function choreUpd(dt){const M=MG;if(!M){state='results';return}if(M.flash>0)M.fl
   else{const d=ev.u?0:ev.r?1:ev.d?2:ev.l?3:-1;if(d>=0){M.lit=d;M.lt=.2;
     if(d===M.seq[M.i]){beep(T[d],.15,'triangle',.06);if(++M.i>=M.seq.length){M.rd++;M.p=M.rd/3;M.flash=.4;mgFx(M,X,440,14,['#19c34a','#ffd000','#fff'],200,80);if(M.rd<3){mgSeq(M);M.st=1.1}}}
     else{M.bad=.8;beep(140,.25,'sawtooth',.06);M.i=0;M.ph=0;M.st=1.1}}}}
- else{const c=time-ptr.t<2?clamp((ptr.x-X)/220,-1,1):PIN.st;M.rd+=dt;const gust=Math.sin(M.rd*1.7)*.5+Math.sin(M.rd*.6+2)*.4;
+ else{const c=ptr.d||time-ptr.t<2?clamp((ptr.x-X)/220,-1,1):PIN.st;M.rd+=dt;const gust=Math.sin(M.rd*1.7)*.5+Math.sin(M.rd*.6+2)*.4;
   M.w+=(2.6*M.a-3.4*c+gust*(.6+M.p*.6))*dt;M.w*=1-.8*dt;M.a+=M.w*dt;
   if(Math.abs(M.a)>.85){M.bad=.8;beep(140,.3,'sawtooth',.06);mgFx(M,X+M.a*220,430,12,'#9aa0aa',240,60);M.a=.06*(Math.random()<.5?-1:1);M.w=0;M.p=Math.max(0,M.p-.45)}else M.p+=dt/9}
  if(M.p>=1){M.p=1;M.done=.01;beep(880,.5,'triangle');annSay(['sat'],3)}}
