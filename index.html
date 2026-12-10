@@ -1317,8 +1317,9 @@ function update(dt){time+=dt;if(toastT>0)toastT-=dt;if(rcQ.length){rcQ[0].t-=dt;
  else if(state==='results'){if(NET.role===2){if(ev.back){netClose();state='title'}}
   else{if(ev.l||ev.r){rsel^=1;mv()}if(ev.ok){go();if(rsel===0){if(CH){if(CH.r>=TRACKS.length)champEnd();else{S.track=CH.r;startRace()}}else{S.track=(S.track+1)%TRACKS.length;startRace()}}else if(NET.role===1){state='online';NET.scr='lobby';srow=0;for(const cn of NET.conns)nsend(cn,{t:'lobby'});lobSync()}else state='title'}
    if(ev.back){netClose();state='title'}}}
- if(engG&&AC){const on=state==='race'&&!RC.paused&&!mute,v=on?Math.abs(PL.v):0,gw=TOP*1.4/7,g=Math.min(6,v/gw|0),f=(v-g*gw)/gw;
-  const ag=autoGear(PL),hz=!on?70:cfg.man&&!PL.ai?64+PL.gr*9+(PL.rpm||0)*190:64+ag[0]*9+ag[1]*190;const x=clamp((hz-64)/240,0,1),r=.5+.75*x,t=AC.currentTime;engG.gain.setTargetAtTime(on?(engS.length?.12+.09*PIN.th:.03+.02*PIN.th):0,t,.05);
+ if(engG&&AC){const on=state==='race'&&!RC.paused&&!mute;
+  // the note follows the gear and the revs. Off the track (menus, paused, muted) it just idles: there is no car to read then
+  const ag=on?autoGear(PL):null,hz=!on?70:cfg.man&&!PL.ai?64+PL.gr*9+(PL.rpm||0)*190:64+ag[0]*9+ag[1]*190;const x=clamp((hz-64)/240,0,1),r=.5+.75*x,t=AC.currentTime;engG.gain.setTargetAtTime(on?(engS.length?.12+.09*PIN.th:.03+.02*PIN.th):0,t,.05);
   // the body of the sound drops back a little at the top while the octave-up layer comes in over it
   for(const q of engS){q.s.playbackRate.setTargetAtTime(q.oct?r*2:r,t,.05);q.g.gain.setTargetAtTime(q.oct?.08+.42*x*x:1-.25*x,t,.08)}if(eng)eng.frequency.setTargetAtTime(hz,t,.04)}
  // rain on the soundtrack, and a flash and a rumble now and then in a thunderstorm
@@ -1547,7 +1548,8 @@ function drawChamp(){header('CHAMPIONSHIP');const E=CE,p=E.pos,me=E.L[p-1],tx=VW
  hints('Enter / A to continue')}
 function render(){HITS=[];render3d();cx.setTransform(U,0,0,U,0,0);cx.clearRect(0,0,VW,720);
  if(state==='title')drawTitle();else if(state==='driver')drawDriver();else if(state==='tune')drawTune();else if(state==='setup')drawSetup();else if(state==='online')drawOnline();else if(state==='controls')drawControls();else if(state==='race')drawHUD();else if(state==='chore')drawChore();else if(state==='career')drawCareer();else if(state==='mode')drawMode();else if(state==='champ')drawChamp();else drawResults();drawTouch()}
-let last=0;function frame(t){const dt=Math.min(.034,(t-last)/1000||.016);last=t;poll(dt);update(dt);render();requestAnimationFrame(frame)}
+// the next frame is booked first, so one bad frame can never stop the game for good
+let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.034,(t-last)/1000||.016);last=t;poll(dt);update(dt);render()}
 requestAnimationFrame(frame);
 </script>
 <script>
