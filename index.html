@@ -875,6 +875,8 @@ function touchLayout(){const R=VW;
  if(state==='title')return[];if(state==='career')return[{k:'Escape',x:R-90,y:652,r:52,s:'BACK'}];
  if(state==='race'&&RC&&!RC.paused)return[{k:'ArrowLeft',x:105,y:600,r:78,s:'<',h:1},{k:'ArrowRight',x:285,y:600,r:78,s:'>',h:1},{k:'ArrowUp',x:R-110,y:596,r:84,s:'GO',h:1},{k:'ArrowDown',x:R-285,y:636,r:62,s:'BRAKE',h:1},
   {k:'ShiftLeft',x:R-270,y:492,r:54,s:'ITEM'},{k:'Space',x:R-112,y:440,r:50,s:'SLIDE',h:1},{k:'KeyQ',x:R-410,y:662,r:42,s:'HOP'},{k:'KeyP',x:R/2+96,y:58,r:30,s:'II'},{k:'KeyV',x:R/2-96,y:58,r:30,s:'CAM'}].concat(cfg.man?[{k:'KeyC',x:418,y:548,r:46,s:'UP'},{k:'KeyZ',x:418,y:660,r:46,s:'DOWN'}]:[]);
+ // the letter picker has its own OK and DEL keys, right where the round buttons would sit
+ if(state==='make'&&MK&&MK.ed)return[];
  // menus: everything on screen is tapped directly, so only OK and BACK are needed
  return[{k:'Enter',x:R-110,y:600,r:78,s:'OK'},{k:'Escape',x:R-270,y:640,r:52,s:'BACK'}]}
 function touchScan(e){if(e.cancelable)e.preventDefault();audioInit();
