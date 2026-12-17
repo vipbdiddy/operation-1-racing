@@ -1,7 +1,7 @@
 // Keeps a copy of the game on the phone so it still opens with no signal.
 // Online: always fetches the newest copy. Offline: uses the saved one.
-// 7910cdc48d is replaced by build.ps1 so each new build clears out the old saved copy.
-const C = 'o1r-7910cdc48d';
+// ea541740cb is replaced by build.ps1 so each new build clears out the old saved copy.
+const C = 'o1r-ea541740cb';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
